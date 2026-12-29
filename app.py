@@ -4,9 +4,9 @@ import pandas as pd
 from pathlib import Path
 import plotly.express as px
 
-# --------------------------------------------------
-# PAGE CONFIGURATION
-# --------------------------------------------------
+# ==================================================
+# 1. PAGE CONFIGURATION
+# ==================================================
 
 st.set_page_config(
     page_title="Nassau Candy Shipping Optimization",
@@ -17,37 +17,57 @@ st.set_page_config(
 st.title("Factory Reallocation & Shipping Optimization")
 st.caption("Nassau Candy Distributor | Decision-support prototype")
 
-# --------------------------------------------------
-# DATASET PATH - CORRECTED
-# Supports app.py in root OR inside app/ folder
-# --------------------------------------------------
+# ==================================================
+# 2. FIND DATASET AUTOMATICALLY
+# ==================================================
 
 APP_DIR = Path(__file__).resolve().parent
 
 possible_paths = [
+    APP_DIR / "Nassau_Candy_Processed.csv",
     APP_DIR / "data" / "Nassau_Candy_Processed.csv",
+    APP_DIR.parent / "Nassau_Candy_Processed.csv",
     APP_DIR.parent / "data" / "Nassau_Candy_Processed.csv"
 ]
 
-DATA = next((path for path in possible_paths if path.exists()), None)
+DATA = None
+
+for path in possible_paths:
+    if path.is_file():
+        DATA = path
+        break
 
 if DATA is None:
     st.error("Dataset file not found!")
-    st.write("Expected file: data/Nassau_Candy_Processed.csv")
-    st.write("Please check that the data folder is uploaded to GitHub.")
+
+    st.write("App location:", str(APP_DIR))
+    st.write("Locations checked:")
+
+    for path in possible_paths:
+        st.write(str(path))
+
+    st.info(
+        "Upload Nassau_Candy_Processed.csv to the same "
+        "GitHub folder as app.py, then commit the changes."
+    )
     st.stop()
 
-# --------------------------------------------------
-# LOAD DATA
-# --------------------------------------------------
+# ==================================================
+# 3. LOAD DATASET
+# ==================================================
 
 try:
     df = pd.read_csv(DATA)
+    st.success("Dataset loaded successfully!")
+
 except Exception as e:
-    st.error(f"Unable to read the dataset: {e}")
+    st.error(f"Dataset loading error: {e}")
     st.stop()
 
-# Check required columns
+# ==================================================
+# 4. CHECK REQUIRED COLUMNS
+# ==================================================
+
 required_columns = [
     "Order Date parsed",
     "Ship Date parsed",
@@ -61,31 +81,37 @@ required_columns = [
     "Units"
 ]
 
-missing_columns = [col for col in required_columns if col not in df.columns]
+missing_columns = [
+    col for col in required_columns
+    if col not in df.columns
+]
 
 if missing_columns:
-    st.error(f"Required columns are missing: {missing_columns}")
+    st.error(f"Missing columns: {missing_columns}")
+    st.write("Available columns:", df.columns.tolist())
     st.stop()
 
-# --------------------------------------------------
-# DATE PROCESSING
-# --------------------------------------------------
+# ==================================================
+# 5. DATE PROCESSING
+# ==================================================
 
 df["Order Date parsed"] = pd.to_datetime(
-    df["Order Date parsed"], errors="coerce"
+    df["Order Date parsed"],
+    errors="coerce"
 )
 
 df["Ship Date parsed"] = pd.to_datetime(
-    df["Ship Date parsed"], errors="coerce"
+    df["Ship Date parsed"],
+    errors="coerce"
 )
 
 df["Lead Time Days"] = (
     df["Ship Date parsed"] - df["Order Date parsed"]
 ).dt.days
 
-# --------------------------------------------------
-# PRODUCT TO FACTORY MAPPING
-# --------------------------------------------------
+# ==================================================
+# 6. PRODUCT TO FACTORY MAPPING
+# ==================================================
 
 factory_map = {
     "Wonka Bar - Nutty Crunch Surprise": "Lot's O' Nuts",
@@ -107,59 +133,80 @@ factory_map = {
 
 df["Current Factory"] = df["Product Name"].map(factory_map)
 
-# --------------------------------------------------
-# DATA VALIDATION WARNING
-# --------------------------------------------------
+# ==================================================
+# 7. DATA VALIDATION
+# ==================================================
 
 st.warning(
-    "Data validation required: recorded order-to-ship durations "
-    "appear unusually long. Check source dates before using "
-    "predictions for operational decisions."
+    "Data validation required: recorded order-to-ship "
+    "durations appear unusually long. Check source dates "
+    "before using predictions for operational decisions."
 )
 
-# --------------------------------------------------
-# KEY PERFORMANCE INDICATORS
-# --------------------------------------------------
+# ==================================================
+# 8. KEY PERFORMANCE INDICATORS
+# ==================================================
 
 c1, c2, c3, c4 = st.columns(4)
 
-c1.metric("Records", f"{len(df):,}")
-c2.metric("Products", df["Product Name"].nunique())
-c3.metric("Regions", df["Region"].nunique())
+c1.metric("Total Records", f"{len(df):,}")
+
+c2.metric(
+    "Total Products",
+    df["Product Name"].nunique()
+)
+
+c3.metric(
+    "Regions",
+    df["Region"].nunique()
+)
+
 c4.metric(
     "Rows with >365-day lead",
     f"{(df['Lead Time Days'] > 365).sum():,}"
 )
 
-# --------------------------------------------------
-# SIDEBAR FILTERS
-# --------------------------------------------------
+# ==================================================
+# 9. SIDEBAR FILTERS
+# ==================================================
 
 with st.sidebar:
-    st.header("Filters")
 
-    available_regions = sorted(df["Region"].dropna().unique())
-    available_modes = sorted(df["Ship Mode"].dropna().unique())
-    available_products = sorted(df["Product Name"].dropna().unique())
+    st.header("Dashboard Filters")
+
+    available_regions = sorted(
+        df["Region"].dropna().unique()
+    )
+
+    available_modes = sorted(
+        df["Ship Mode"].dropna().unique()
+    )
+
+    available_products = sorted(
+        df["Product Name"].dropna().unique()
+    )
 
     regions = st.multiselect(
-        "Region",
+        "Select Region",
         available_regions,
         default=available_regions
     )
 
     modes = st.multiselect(
-        "Ship Mode",
+        "Select Ship Mode",
         available_modes,
         default=available_modes
     )
 
     products = st.multiselect(
-        "Product",
+        "Select Product",
         available_products
     )
 
-# Apply filters
+# ==================================================
+# 10. APPLY FILTERS
+# ==================================================
+
 f = df[
     df["Region"].isin(regions)
     & df["Ship Mode"].isin(modes)
@@ -168,9 +215,9 @@ f = df[
 if products:
     f = f[f["Product Name"].isin(products)]
 
-# --------------------------------------------------
-# DASHBOARD TABS
-# --------------------------------------------------
+# ==================================================
+# 11. DASHBOARD TABS
+# ==================================================
 
 tab1, tab2, tab3, tab4 = st.tabs([
     "Overview",
@@ -179,60 +226,70 @@ tab1, tab2, tab3, tab4 = st.tabs([
     "Data Quality"
 ])
 
-# --------------------------------------------------
+# ==================================================
 # TAB 1: OVERVIEW
-# --------------------------------------------------
+# ==================================================
 
 with tab1:
 
-    st.subheader("Shipping Performance")
+    st.subheader("Shipping Performance Overview")
 
-    a, b = st.columns(2)
+    if f.empty:
+        st.info("No records match the selected filters.")
 
-    mode_data = (
-        f.groupby("Ship Mode", as_index=False)["Lead Time Days"]
-        .mean()
-    )
+    else:
+        a, b = st.columns(2)
 
-    region_data = (
-        f.groupby("Region", as_index=False)["Lead Time Days"]
-        .mean()
-    )
+        mode_data = (
+            f.groupby("Ship Mode", as_index=False)
+            ["Lead Time Days"].mean()
+        )
 
-    a.plotly_chart(
-        px.bar(
-            mode_data,
-            x="Ship Mode",
-            y="Lead Time Days",
-            title="Mean Recorded Lead Time by Ship Mode"
-        ),
-        use_container_width=True
-    )
+        region_data = (
+            f.groupby("Region", as_index=False)
+            ["Lead Time Days"].mean()
+        )
 
-    b.plotly_chart(
-        px.bar(
-            region_data,
-            x="Region",
-            y="Lead Time Days",
-            title="Mean Recorded Lead Time by Region"
-        ),
-        use_container_width=True
-    )
+        a.plotly_chart(
+            px.bar(
+                mode_data,
+                x="Ship Mode",
+                y="Lead Time Days",
+                title="Mean Recorded Lead Time by Ship Mode"
+            ),
+            use_container_width=True
+        )
 
-    st.subheader("Division Performance")
+        b.plotly_chart(
+            px.bar(
+                region_data,
+                x="Region",
+                y="Lead Time Days",
+                title="Mean Recorded Lead Time by Region"
+            ),
+            use_container_width=True
+        )
 
-    division_data = f.groupby("Division", as_index=False).agg(
-        Orders=("Order ID", "nunique"),
-        Sales=("Sales", "sum"),
-        Gross_Profit=("Gross Profit", "sum"),
-        Mean_Lead_Time=("Lead Time Days", "mean")
-    )
+        st.subheader("Division Performance")
 
-    st.dataframe(division_data, use_container_width=True)
+        division_data = f.groupby(
+            "Division",
+            as_index=False
+        ).agg(
+            Orders=("Order ID", "nunique"),
+            Sales=("Sales", "sum"),
+            Gross_Profit=("Gross Profit", "sum"),
+            Mean_Lead_Time=("Lead Time Days", "mean")
+        )
 
-# --------------------------------------------------
+        st.dataframe(
+            division_data,
+            use_container_width=True
+        )
+
+# ==================================================
 # TAB 2: PRODUCT AND FACTORY
-# --------------------------------------------------
+# ==================================================
 
 with tab2:
 
@@ -249,29 +306,31 @@ with tab2:
         Mean_Lead_Time=("Lead Time Days", "mean")
     )
 
-    st.dataframe(factory_data, use_container_width=True)
+    st.dataframe(
+        factory_data,
+        use_container_width=True
+    )
 
     st.info(
         "Factory mapping is supplied in the project brief. "
         "It is not a factory-origin field in the transaction dataset."
     )
 
-# --------------------------------------------------
+# ==================================================
 # TAB 3: WHAT-IF SIMULATOR
-# --------------------------------------------------
+# ==================================================
 
 with tab3:
 
     st.subheader("Factory Scenario Exploration")
 
     st.write(
-        "Select a product and compare its observed historical "
-        "lead time with a proposed factory assignment."
+        "Select a product and explore a proposed factory assignment."
     )
 
     product = st.selectbox(
         "Select Product",
-        sorted(df["Product Name"].dropna().unique())
+        available_products
     )
 
     factories = [
@@ -287,7 +346,11 @@ with tab3:
     proposed = st.selectbox(
         "Proposed Factory",
         factories,
-        index=factories.index(current) if current in factories else 0
+        index=(
+            factories.index(current)
+            if current in factories
+            else 0
+        )
     )
 
     row = df[df["Product Name"] == product]
@@ -303,19 +366,22 @@ with tab3:
             f"{mean_lead_time:,.1f}"
         )
     else:
-        st.metric("Observed Mean Lead Time (Days)", "Not available")
+        st.metric(
+            "Observed Mean Lead Time (Days)",
+            "Not available"
+        )
 
     st.warning(
-        "This is a mapping scenario only. The dataset does not contain "
-        "factory origin, destination coordinates, route distance, "
-        "capacity, or factory-specific processing times. Therefore, "
-        "a defensible predicted lead-time change or profit impact "
-        "cannot be calculated from this dataset alone."
+        "This is a mapping scenario only. The dataset does not "
+        "contain factory origin, destination coordinates, route "
+        "distance, capacity, or factory-specific processing times. "
+        "Therefore, a defensible predicted lead-time change or "
+        "profit impact cannot be calculated from this dataset alone."
     )
 
-# --------------------------------------------------
+# ==================================================
 # TAB 4: DATA QUALITY
-# --------------------------------------------------
+# ==================================================
 
 with tab4:
 
@@ -362,9 +428,9 @@ with tab4:
         "No automatic deletion or date correction is applied."
     )
 
-# --------------------------------------------------
-# FOOTER
-# --------------------------------------------------
+# ==================================================
+# 12. FOOTER
+# ==================================================
 
 st.divider()
 
