@@ -1,0 +1,14 @@
+DATASET PROFILE
+File: Nassau Candy Distributor.csv
+Rows: 10194
+Original columns: 18
+Missing cells: 0
+Duplicate rows: 0
+Order date range: 2024-01-02 to 2025-12-31
+Ship date range: 2026-06-30 to 2030-06-28
+Lead-time range: 904 to 1642 days
+Median lead time: 1274 days
+Negative lead times: 0
+Unmapped product rows: 0
+
+CAUTION: Validate the date fields with the dataset provider before interpreting lead-time results or training models.

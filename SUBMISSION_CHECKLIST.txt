@@ -1,0 +1,21 @@
+PROJECT 2 SUBMISSION CHECKLIST
+[Included] Original CSV dataset
+[Included] Processed CSV dataset
+[Included] Research paper (DOCX and PDF)
+[Included] Executive summary (DOCX and PDF)
+[Included] Streamlit app source
+[Included] Model training script
+[Included] EDA charts and summary tables
+[Included] README and requirements
+[Included] Project explanation video script
+[Included] Internship experience/feedback video script
+
+STILL TO DO OUTSIDE THIS ZIP:
+1. Verify suspicious order/ship dates with the dataset provider.
+2. After validation, run the model-training script and include its real evaluation output.
+3. Upload the project to a GitHub repository.
+4. Deploy the Streamlit app and test the public URL.
+5. Record and upload both videos; paste their HTTPS links into the internship form.
+
+IMPORTANT LIMITATIONS:
+The dataset does not include historical factory-origin per transaction, destination coordinates, route distance, factory capacity, factory processing times or route freight costs. The what-if selector is a scenario framework, not a validated estimate of savings. Do not present unmeasured improvements as achieved results.
